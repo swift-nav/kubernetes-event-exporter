@@ -1,9 +1,9 @@
-FROM golang:1.25 AS builder
+FROM golang:1.27.4 AS builder
 
 ARG VERSION
 ENV PKG=github.com/mustafaakin/kubernetes-event-exporter/pkg
 
-ADD . /app
+COPY . /app
 WORKDIR /app
 RUN CGO_ENABLED=0 GOOS=linux GO11MODULE=on go build -ldflags="-s -w -X ${PKG}/version.Version=${VERSION}" -a -o /main .
 

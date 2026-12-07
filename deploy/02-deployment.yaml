@@ -18,6 +18,8 @@ spec:
       serviceAccountName: event-exporter
       securityContext:
         runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -28,17 +30,33 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - -conf=/data/config.yaml
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           volumeMounts:
             - mountPath: /data
               name: cfg
+            # Writable scratch space (e.g. bigquery sink batch files) since the root FS is read-only.
+            - mountPath: /tmp
+              name: tmp
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
       volumes:
         - name: cfg
           configMap:
             name: event-exporter-cfg
+        - name: tmp
+          emptyDir:
+            # Bounds disk use: the bigquery sink keeps batch files in /tmp when uploads fail.
+            # Exceeding this evicts the pod instead of filling the node disk.
+            sizeLimit: 256Mi
   selector:
     matchLabels:
       app: event-exporter
